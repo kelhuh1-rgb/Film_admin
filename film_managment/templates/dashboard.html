@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movies Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+        }
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .nav button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            padding: 8px 16px;
+            margin-right: 10px;
+        }
+        .nav button.active {
+            background: #3498db;
+            border-radius: 6px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        th {
+            background: #f8f9fa;
+        }
+        .btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 5px;
+        }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-success { background: #2ecc71; color: white; }
+        .btn-warning { background: #f1c40f; color: black; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 520px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        /* Стили для постеров в таблице */
+        .table-poster {
+            width: 60px;
+            height: 85px;
+            object-fit: cover;
+            border-radius: 4px;
+            display: block;
+        }
+        .poster-placeholder {
+            width: 60px;
+            height: 85px;
+            background: #e2e8f0;
+            color: #718096;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            text-align: center;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* Контейнер адаптивного видео в модалке трейлера */
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* Пропорции 16:9 */
+            height: 0;
+            overflow: hidden;
+            background: #000;
+            border-radius: 6px;
+            margin-top: 15px;
+        }
+        .video-container iframe, .video-container video {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2>Movies Admin</h2>
+        <div class="nav">
+            <button onclick="showSection('genres')" class="active" id="btn-genres">Жанры</button>
+            <button onclick="showSection('movies')" id="btn-movies">Фильмы</button>
+        </div>
+        <button onclick="logout()" style="background:#e74c3c; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">
+            Выход
+        </button>
+    </div>
+
+    <div class="container">
+        <div id="section-genres">
+            <div class="card">
+                <h3>Управление жанрами</h3>
+                <button class="btn btn-success" onclick="showGenreModal()">+ Новый жанр</button>
+                <table id="genres-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Название</th>
+                            <th>Описание</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="section-movies" style="display:none;">
+            <div class="card">
+                <h3>Управление фильмами</h3>
+                <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <input type="text" id="search" placeholder="Поиск по названию" onkeyup="loadMovies()">
+                    <select id="filter-genre" onchange="loadMovies()">
+                        <option value="">Все жанры</option>
+                    </select>
+                    <input type="number" id="year-from" placeholder="Год от" style="width:110px;" oninput="loadMovies()">
+                    <input type="number" id="year-to" placeholder="Год до" style="width:110px;" oninput="loadMovies()">
+                    <button class="btn btn-success" onclick="showMovieModal()">+ Добавить фильм</button>
+                </div>
+
+                <table id="movies-table">
+                    <thead>
+                        <tr>
+                            <th>Постер</th>
+                            <th>Название</th>
+                            <th>Год</th>
+                            <th>Жанр</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="genre-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="genre-modal-title">Новый жанр</h3>
+            <input type="text" id="genre-name" placeholder="Название жанра" required>
+            <textarea id="genre-desc" rows="4" placeholder="Описание жанра"></textarea>
+            <div style="margin-top:15px; text-align:right;">
+                <button class="btn" onclick="closeGenreModal()">Отмена</button>
+                <button class="btn btn-primary" onclick="saveGenre()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="movie-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="movie-modal-title">Новый фильм</h3>
+
+            <input type="text" id="movie-title" placeholder="Название фильма" required>
+            <textarea id="movie-desc" rows="3" placeholder="Описание фильма"></textarea>
+            <input type="number" id="movie-year" placeholder="Год выпуска" required>
+            <select id="movie-genre" required></select>
+
+            <label>Ссылка на постер (URL):</label>
+            <input type="url" id="movie-poster" placeholder="https://example.com/poster.jpg">
+
+            <label>Ссылка на трейлер (URL):</label>
+            <input type="url" id="movie-trailer" placeholder="https://example.com/trailer.mp4 или ссылка на YouTube">
+
+            <div style="margin-top:15px; text-align:right;">
+                <button class="btn" onclick="closeMovieModal()">Отмена</button>
+                <button class="btn btn-primary" onclick="saveMovie()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="trailer-modal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <h3 id="trailer-modal-title">Просмотр трейлера</h3>
+            <div id="trailer-player-container"></div>
+            <div style="margin-top:15px; text-align:right;">
+                <button class="btn btn-danger" onclick="closeTrailerModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentGenreId = null;
+        let currentMovieId = null;
+
+        function showSection(section) {
+            document.getElementById('section-genres').style.display = section === 'genres' ? 'block' : 'none';
+            document.getElementById('section-movies').style.display = section === 'movies' ? 'block' : 'none';
+
+            document.getElementById('btn-genres').classList.toggle('active', section === 'genres');
+            document.getElementById('btn-movies').classList.toggle('active', section === 'movies');
+        }
+
+        // ====================== ЖАНРЫ ======================
+        async function loadGenres() {
+            try {
+                const res = await fetch('/api/genres/');
+                if (!res.ok) throw new Error('Ошибка сервера');
+
+                const data = await res.json();
+                const tbody = document.querySelector('#genres-table tbody');
+                tbody.innerHTML = '';
+
+                if (data.genres.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px;">Жанры отсутствуют</td></tr>';
+                    return;
+                }
+
+                data.genres.forEach(g => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${g.id}</td>
+                        <td>${g.name}</td>
+                        <td>${g.description || ''}</td>
+                        <td>
+                            <button class="btn btn-warning" onclick="editGenre(${g.id})">Ред.</button>
+                            <button class="btn btn-danger" onclick="deleteGenre(${g.id})">Удалить</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Синхронно обновляем фильтр жанров в фильмах
+                const filterSelect = document.getElementById('filter-genre');
+                const savedVal = filterSelect.value;
+                filterSelect.innerHTML = '<option value="">Все жанры</option>';
+                data.genres.forEach(g => {
+                    filterSelect.innerHTML += `<option value="${g.id}">${g.name}</option>`;
+                });
+                filterSelect.value = savedVal;
+
+            } catch (error) {
+                console.error('Ошибка загрузки жанров:', error);
+            }
+        }
+
+        async function saveGenre() {
+            const name = document.getElementById('genre-name').value.trim();
+            const desc = document.getElementById('genre-desc').value.trim();
+
+            if (!name) {
+                alert('Название жанра обязательно!');
+                return;
+            }
+
+            const body = { name, description: desc };
+
+            try {
+                let response;
+                if (currentGenreId) {
+                    response = await fetch(`/api/genres/${currentGenreId}/`, {
+                        method: 'PUT',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(body)
+                    });
+                } else {
+                    response = await fetch('/api/genres/', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(body)
+                    });
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    alert('Ошибка: ' + (errorData.error || 'Неизвестная ошибка'));
+                    return;
+                }
+
+                closeGenreModal();
+                await loadGenres();
+            } catch (error) {
+                console.error('Ошибка при сохранении жанра:', error);
+                alert('Произошла ошибка при сохранении жанра');
+            }
+        }
+
+        function showGenreModal() {
+            currentGenreId = null;
+            document.getElementById('genre-modal-title').textContent = 'Новый жанр';
+            document.getElementById('genre-name').value = '';
+            document.getElementById('genre-desc').value = '';
+            document.getElementById('genre-modal').style.display = 'flex';
+        }
+
+        function closeGenreModal() {
+            document.getElementById('genre-modal').style.display = 'none';
+        }
+
+        async function editGenre(id) {
+            const res = await fetch(`/api/genres/${id}/`);
+            const g = await res.json();
+            currentGenreId = id;
+            document.getElementById('genre-modal-title').textContent = 'Редактировать жанр';
+            document.getElementById('genre-name').value = g.name;
+            document.getElementById('genre-desc').value = g.description || '';
+            document.getElementById('genre-modal').style.display = 'flex';
+        }
+
+        async function deleteGenre(id) {
+            if (!confirm('Удалить жанр?')) return;
+            const res = await fetch(`/api/genres/${id}/`, { method: 'DELETE' });
+            if (!res.ok) {
+                const data = await res.json();
+                alert(data.error || 'Ошибка удаления');
+                return;
+            }
+            loadGenres();
+        }
+
+        // ====================== ФИЛЬМЫ ======================
+        async function loadMovies() {
+            const search = document.getElementById('search').value;
+            const genre = document.getElementById('filter-genre').value;
+            const yf = document.getElementById('year-from').value;
+            const yt = document.getElementById('year-to').value;
+
+            let url = `/api/movies/?search=${encodeURIComponent(search)}`;
+            if (genre) url += `&genre=${genre}`;
+            if (yf) url += `&year_from=${yf}`;
+            if (yt) url += `&year_to=${yt}`;
+
+            const res = await fetch(url);
+            const data = await res.json();
+
+            const tbody = document.querySelector('#movies-table tbody');
+            tbody.innerHTML = '';
+
+            data.movies.forEach(m => {
+                const tr = document.createElement('tr');
+
+                // Проверка корректности урла постера
+                // Проверка корректности урла постера
+    const posterHtml = (m.poster && m.poster.trim() !== '')
+        ? `<img src="${m.poster}" class="table-poster" onerror="this.onerror=null; this.outerHTML='<div class=\'poster-placeholder\'>Ошибка<br>IMG</div>';">`
+        : `<div class="poster-placeholder">Нет<br>постера</div>`;
+
+                tr.innerHTML = `
+                    <td>${posterHtml}</td>
+                    <td><strong>${m.title}</strong></td>
+                    <td>${m.release_year}</td>
+                    <td>${m.genre ? m.genre.name : '—'}</td>
+                    <td>
+                        <button class="btn btn-warning" onclick="editMovie(${m.id})">Ред.</button>
+                        <button class="btn btn-danger" onclick="deleteMovie(${m.id})">Удалить</button>
+                        ${m.trailer ? `<button class="btn btn-primary" onclick="watchTrailer('${m.title}', '${m.trailer}')">▶ Смотреть трейлер</button>` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Логика плеера трейлеров (Поддерживает прямые ссылки и YouTube)
+        function watchTrailer(title, url) {
+            document.getElementById('trailer-modal-title').textContent = `Трейлер к фильму: ${title}`;
+            const container = document.getElementById('trailer-player-container');
+            container.innerHTML = '';
+
+            const videoContainer = document.createElement('div');
+            videoContainer.className = 'video-container';
+
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                // Превращаем обычную ссылку ютуба в embed-код для iframe
+                let videoId = '';
+                if (url.includes('youtu.be/')) {
+                    videoId = url.split('youtu.be/')[1].split(/[?#]/)[0];
+                } else if (url.includes('v=')) {
+                    videoId = url.split('v=')[1].split('&')[0];
+                } else if (url.includes('embed/')) {
+                    videoId = url.split('embed/')[1].split(/[?#]/)[0];
+                }
+                videoContainer.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            } else {
+                // Если прямая ссылка на видеофайл (.mp4, .webm)
+                videoContainer.innerHTML = `<video src="${url}" controls autoplay></video>`;
+            }
+
+            container.appendChild(videoContainer);
+            document.getElementById('trailer-modal').style.display = 'flex';
+        }
+
+        function closeTrailerModal() {
+            // Очищаем плеер, чтобы звук прекратился при закрытии
+            document.getElementById('trailer-player-container').innerHTML = '';
+            document.getElementById('trailer-modal').style.display = 'none';
+        }
+
+        async function loadGenresForSelect() {
+            const res = await fetch('/api/genres/');
+            const data = await res.json();
+            const select = document.getElementById('movie-genre');
+            select.innerHTML = '<option value="">Выберите жанр</option>';
+            data.genres.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id;
+                opt.textContent = g.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function showMovieModal() {
+            currentMovieId = null;
+            document.getElementById('movie-modal-title').textContent = 'Новый фильм';
+            document.getElementById('movie-title').value = '';
+            document.getElementById('movie-desc').value = '';
+            document.getElementById('movie-year').value = '';
+            document.getElementById('movie-poster').value = '';
+            document.getElementById('movie-trailer').value = '';
+            loadGenresForSelect();
+            document.getElementById('movie-modal').style.display = 'flex';
+        }
+
+        function closeMovieModal() {
+            document.getElementById('movie-modal').style.display = 'none';
+        }
+
+        async function saveMovie() {
+            const data = {
+                title: document.getElementById('movie-title').value.trim(),
+                description: document.getElementById('movie-desc').value.trim(),
+                release_year: parseInt(document.getElementById('movie-year').value),
+                genre_id: parseInt(document.getElementById('movie-genre').value),
+                poster: document.getElementById('movie-poster').value.trim(),
+                trailer: document.getElementById('movie-trailer').value.trim()
+            };
+
+            if (!data.title || !data.release_year || !data.genre_id) {
+                return alert('Заполните обязательные поля!');
+            }
+
+            const url = currentMovieId ? `/api/movies/${currentMovieId}/` : '/api/movies/';
+            const method = currentMovieId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method: method,
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            if(res.ok) {
+                closeMovieModal();
+                loadMovies();
+            } else {
+                const err = await res.json();
+                alert('Ошибка: ' + (err.error || 'Не удалось сохранить фильм'));
+            }
+        }
+
+        async function editMovie(id) {
+            const res = await fetch(`/api/movies/${id}/`);
+            const m = await res.json();
+            currentMovieId = id;
+
+            document.getElementById('movie-modal-title').textContent = 'Редактировать фильм';
+            document.getElementById('movie-title').value = m.title;
+            document.getElementById('movie-desc').value = m.description || '';
+            document.getElementById('movie-year').value = m.release_year;
+            document.getElementById('movie-poster').value = m.poster || '';
+            document.getElementById('movie-trailer').value = m.trailer || '';
+
+            await loadGenresForSelect();
+            document.getElementById('movie-genre').value = m.genre_id;
+
+            document.getElementById('movie-modal').style.display = 'flex';
+        }
+
+        async function deleteMovie(id) {
+            if (!confirm('Удалить фильм?')) return;
+            await fetch(`/api/movies/${id}/`, { method: 'DELETE' });
+            loadMovies();
+        }
+
+        function logout() {
+            fetch('/logout/').then(() => location.href = '/');
+        }
+
+        // Инициализация
+        window.onload = async () => {
+            await loadGenres();
+            await loadMovies();
+        };
+    </script>
+</body>
+</html>
